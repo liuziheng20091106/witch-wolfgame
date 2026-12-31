@@ -156,6 +156,7 @@ assert.match(systemPrompt, /“名字\+亲”是泽渡可可的专属口癖/);
 assert.equal(systemPrompt.includes('姓名、小姐、亲等'), false, '通用称谓不得再建议使用“亲”');
 assert.equal(systemPrompt.includes('A1-C1'), false, '系统提示不得常驻原作案件');
 assert.equal(systemPrompt.includes('魔女审判'), false, '系统提示不得常驻原作审判机制');
+assert.doesNotMatch(systemPrompt, /先回应针对自己的质疑|再提出一条可验证的新判断|正文引用玩家必须写|结论必须区分/, '系统提示不得写死发言结构与措辞');
 
 assert.equal(ORIGINAL_CASE_LORE_CARDS.length, 11, '案件短卡必须覆盖十一场审判记录');
 assert.equal(new Set(ORIGINAL_CASE_LORE_CARDS.map((card) => card.id)).size, 11, '案件短卡 ID 必须唯一');
@@ -240,15 +241,18 @@ const dynamicPayload = JSON.parse(dynamicPrompt[1].content);
 assert.match(dynamicPayload.actor.personality, /original-case\.A2-C2/, '实际提示词应注入动态命中的可可案');
 assert.match(dynamicPayload.actor.personality, /不得作为本局身份、投票或行动依据/, '案件卡必须携带本局隔离边界');
 assert.doesNotMatch(buildGameSystemPrompt('speech'), /狼人不自曝/, '通用系统提示不得注入狼队策略');
-assert.match(dynamicPayload.actor.role, /不要公开自曝/, '狼人行动者必须收到谨慎自曝建议');
+assert.match(dynamicPayload.actor.role, /^狼人：/, '行动者看到自己的当前职业');
+assert.doesNotMatch(dynamicPayload.actor.role, /不要公开自曝/, '职业描述不再夹带写死的策略建议');
 const goodPrompt = buildDecisionPrompt({
   observation: { ...baseObservation, pendingDecision: baseSpeechDecision },
   pendingDecision: baseSpeechDecision,
   sessionId: 'roleplay-good-role',
 });
 const goodPayload = JSON.parse(goodPrompt[1].content);
-assert.doesNotMatch(goodPayload.actor.role, /不要公开自曝/, '好人行动者不得收到狼队自曝建议');
-assert.match(dynamicPayload.actor.skill, /第一天信任不足，几乎无人观看/, '千里眼持有者必须收到首日保留建议');
+assert.match(goodPayload.actor.role, /^村民：/, '行动者看到自己的当前职业');
+assert.doesNotMatch(goodPayload.actor.role, /不要公开自曝/, '职业描述不再夹带写死的策略建议');
+assert.match(dynamicPayload.actor.skill, /选择观看的人，其当前职业只被你一个人知道/, '千里眼技能提示只陈述机制');
+assert.doesNotMatch(dynamicPayload.actor.skill, /通常应保留|第一天信任不足/, '技能提示不写死使用时机');
 const noahPublicSkill = dynamicPayload.publicSkills.find((entry) => entry.playerId === 3);
 assert.ok(noahPublicSkill, '公共技能列表必须包含诺亚');
 assert.match(noahPublicSkill.skill, /与主人始终共享同一基础职业与阵营/, '所有玩家必须知道造物与主人共享身份');
@@ -274,7 +278,7 @@ const noahPrompt = buildDecisionPrompt({
   sessionId: 'roleplay-noah-creature-identity',
 }, 'free');
 const noahPayload = JSON.parse(noahPrompt[1].content);
-assert.match(noahPayload.actor.skill, /造物与你共享同一基础职业和阵营，你无需猜测它的身份/, '诺亚必须明确知道造物身份');
+assert.match(noahPayload.actor.skill, /造物与你共享同一基础职业和阵营，它可独立查验或用药/, '诺亚必须明确知道造物身份');
 assert.equal(validateGamePrompt(noahPrompt).ok, true, '诺亚造物身份提示必须通过后端契约');
 
 const creaturePlayers = players.map((player) => ({ ...player, isSelf: false }));
@@ -362,9 +366,16 @@ const contextPrompt = buildDecisionPrompt({
   sessionId: 'roleplay-context-selection',
 }, 'free');
 const contextPayload = JSON.parse(contextPrompt[1].content);
-assert.equal(contextPayload.currentDaySpeeches.length, 2, '当前日发言必须完整保留');
-assert.equal(contextPayload.historicalSpeeches.length, 8, '历史发言保留可用的近期社会决策上下文');
-assert.equal(contextPayload.recentPublic.includes('当前公开技能事件'), true, '近期非发言事件必须保留');
+assert.equal(contextPayload.currentDaySpeeches.length, 1, '本日发言流只放别人的话');
+assert.match(contextPayload.currentDaySpeeches[0], /当前发言 1/);
+assert.equal(contextPayload.historicalSpeeches.length, 6, '历史发言流保留别人的近期公开发言');
+assert.match(contextPayload.historicalSpeeches[0], /^第 1 天｜/, '历史发言带日期标注');
+assert.equal(contextPayload.ownSpeeches.length, 3, '自己的发言单独放进公开记录');
+assert.match(contextPayload.ownSpeeches[2], /第 2 天｜当前发言 0/);
+assert.equal(contextPayload.currentDaySpeeches.some((entry) => entry.includes('当前发言 0')), false, '自己的话不混进本日对话流');
+assert.equal(contextPayload.recentPublic.some((entry) => entry.includes('当前公开技能事件')), true, '近期非发言事件必须保留');
+assert.match(contextPayload.recentPublic.find((entry) => entry.includes('当前公开技能事件')), /^第 2 天｜/, '近期公开事件带日期标注');
+assert.equal(contextPayload.voteLedger.length, 0, '没有公开投票事件时票型台账为空');
 assert.equal(contextPayload.recentPublic.some((entry) => entry.includes('历史发言')), false, 'recentPublic 不得重复携带发言');
 
 const oversizedRequiredEvents = [];

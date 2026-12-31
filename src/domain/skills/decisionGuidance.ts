@@ -36,18 +36,18 @@ export function withFactionStrategyGuidance(state: GameState, pending: PendingDe
     const wolfProtectionTargetNames = pending.candidates
       .filter((targetPlayerId) => getPlayerAlignment(state, targetPlayerId) === 'wolf')
       .map((targetPlayerId) => getName(state, targetPlayerId));
-    hints.push(`治愈只会移除本夜的死亡意图，不能复活死者；没有明确战术时，应优先保护自己或存活狼队友（当前优先考虑：${wolfProtectionTargetNames.join('、')}），不要保护好人阵营角色`);
+    hints.push(`治愈只能挡住这一夜的死亡，留不住已经出局的人。你属于狼人阵营，场上的狼队友有：${wolfProtectionTargetNames.join('、')}；你今晚治愈谁，谁就少挨这一刀。`);
     const attackedPlayerId = knownWolfAttackTarget(state, pending.actorId);
     if (attackedPlayerId !== null && pending.candidates.includes(attackedPlayerId)) {
-      hints.push(`本夜狼队决定袭击${getName(state, attackedPlayerId)}，治愈她会直接抵消本队狼刀；除非有明确的空刀或伪装计划，否则不要选择她`);
+      hints.push(`今夜狼队决定袭击 ${getName(state, attackedPlayerId)}；你今晚治愈她，这一刀就会落空。`);
     }
   }
   if (pending.kind === 'witch-action' && pending.options.canPoison === true) {
-    hints.push('毒杀自己已确认的同阵营者通常会直接损害己方；除非有明确战术理由，否则不要这样做');
+    hints.push('你已确认的一些人和你同阵营；毒杀他们，会折损己方。');
     if (pending.actorId === CREATURE_ID) {
       const creature = state.creatures.find((entry) => entry.id === CREATURE_ID);
       if (creature !== undefined && pending.candidates.includes(creature.ownerPlayerId)) {
-        hints.push(`你与主人${getName(state, creature.ownerPlayerId)}共享同一基础职业和阵营，毒杀主人等同于伤害己方`);
+        hints.push(`你与主人 ${getName(state, creature.ownerPlayerId)} 共享同一基础职业和阵营；毒杀主人等同于伤害己方。`);
       }
     }
   }

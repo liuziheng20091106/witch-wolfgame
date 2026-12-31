@@ -342,6 +342,12 @@ export function validateGamePrompt(messages) {
   if (!boundedStrings(prompt.historicalSpeeches, PROMPT_LIMITS.historicalSpeechesMaxItems, PROMPT_LIMITS.speechMaxLength)) {
     return invalidResult('historical_speeches', 'historicalSpeeches');
   }
+  if (!boundedStrings(prompt.ownSpeeches, PROMPT_LIMITS.ownSpeechesMaxItems, PROMPT_LIMITS.speechMaxLength)) {
+    return invalidResult('own_speeches', 'ownSpeeches');
+  }
+  if (!boundedStrings(prompt.voteLedger, PROMPT_LIMITS.voteLedgerMaxItems, PROMPT_LIMITS.speechMaxLength)) {
+    return invalidResult('vote_ledger', 'voteLedger');
+  }
   if (!boundedStrings(prompt.recentPublic, PROMPT_LIMITS.recentPublicMaxItems, PROMPT_LIMITS.speechMaxLength)) {
     return invalidResult('recent_public', 'recentPublic');
   }

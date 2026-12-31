@@ -213,7 +213,7 @@ console.log('=== 4. 契约与 AI 提示词 ===');
   const bigBody = JSON.stringify(buildFreeClientPayload('3.0.0', bigPrompt));
   check('超长赛后请求按目标预算截断', Buffer.byteLength(bigBody, 'utf8') <= 32 * 1024, `bytes=${Buffer.byteLength(bigBody, 'utf8')}`);
   check('超长赛后请求保留截断标记', bigPayload.postGameContext.includes('上下文过长'), '缺少截断标记');
-  check('赛后不重复发送公开事件摘要', bigPayload.recentPublic.length === 0 && bigPayload.currentDaySpeeches.length === 0 && bigPayload.historicalSpeeches.length === 0);
+  check('赛后不重复发送公开事件摘要', bigPayload.recentPublic.length === 0 && bigPayload.currentDaySpeeches.length === 0 && bigPayload.historicalSpeeches.length === 0 && bigPayload.ownSpeeches.length === 0 && bigPayload.voteLedger.length === 0);
   check('赛后不重复发送私密事件摘要', bigPayload.privateEvents.length === 0);
 }
 

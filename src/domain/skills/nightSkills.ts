@@ -85,16 +85,11 @@ export function getNextNightSkillDecision(state: GameState): PendingDecision | n
         continue;
       }
       // 操控液体：创造造物（use-only，无需目标，继承诺亚职业）
-      // 策略提示按阵营区分：好人首夜召唤收益最大（造物是独立战力）；狼人保留（造物继承狼身份，被查验会暴露）
-      let creatureStrategyHint = '你是好人：强烈建议首个夜晚就召唤造物——它是独立战力，可独立查验或用药，投票跟随你；越早召唤收益越大，首夜使用通常是最优解。';
-      if (getPlayerAlignment(state, skill.ownerPlayerId) === 'wolf') {
-        creatureStrategyHint = '你是狼人：造物会继承你的狼身份，被查验或公开阵营会直接暴露你，建议保留不召唤。';
-      }
       return makeSkillDecision(
         state,
         skill,
         '操控液体',
-        `创造诺亚的造物吗？【选择：是/否】\n造物是与你绑定的液态分身，你和它都明确知道双方始终共享同一基础职业与阵营（不继承魔女技）。它拥有独立意志，不参与白天发言，投票跟随你。每局限一次。\n${creatureStrategyHint}`,
+        '夜里，你要决定是否用液体造出诺亚的造物。造物是与你绑定的液态分身：它与你始终共享同一基础职业与阵营，知道你的身份，不继承魔女技；它有独立意志，不参与白天发言，投票跟随你。每局限一次。',
         [],
         'ignition',
       );
@@ -111,7 +106,7 @@ export function getNextNightSkillDecision(state: GameState): PendingDecision | n
       'witch-killer': '魔女杀手',
       'witch-factor-recovery': '魔女因子回收',
     };
-    return makeSkillDecision(state, skill, titleBySkill[skill.definitionId] ?? '夜间魔女技', '可选择本夜使用一次，或暂时保留。', targets, 'optional-target');
+    return makeSkillDecision(state, skill, titleBySkill[skill.definitionId] ?? '夜间魔女技', '你可以在今夜发动这项技能，也可以先留着。', targets, 'optional-target');
   }
   return null;
 }

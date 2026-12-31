@@ -109,7 +109,7 @@ export function advanceWolfSuggestions(state: GameState): GameState {
       'wolf-suggestion',
       actorId,
       '狼人内部频道',
-      '仅狼队可见。结合已有狼议，简要说明判断依据并推荐一名袭击目标。',
+      '只有狼队看得见的内部频道。你们要商量今夜袭击谁；说说你的想法，并推荐一个目标。',
       wolfTargets(state),
       false,
       'wolf-council',
@@ -136,7 +136,7 @@ export function advanceWolfDecision(state: GameState): GameState {
       'wolf-decision',
       actorId,
       '狼人最终袭击',
-      '代表狼队结合本夜内部频道，选择唯一的最终袭击目标。',
+      '由你代表狼队定下今夜要袭击的人。',
       wolfTargets(state),
       false,
     );

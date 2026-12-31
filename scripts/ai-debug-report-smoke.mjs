@@ -151,14 +151,14 @@ for (const forbidden of [secret, 'private-api.example.com', 'debug-user', 'debug
 
 assert.match(buildGameSystemPrompt('target'), /legalCandidates 是唯一合法目标集合/);
 const systemPrompt = buildGameSystemPrompt('speech');
-assert.match(systemPrompt, /publicVotes 由官方客户端仅从已经公开揭晓的已提交投票记录构成/);
+assert.match(systemPrompt, /publicVotes 只含已经公开揭晓的已提交投票记录/);
 assert.match(systemPrompt, /`【仅当前行动者可见；受众：\.\.\.】`只表示当前提示词行动者可知的事实/);
 assert.match(systemPrompt, /`【狼队共享记录；受众：\.\.\.】`表示狼人内部频道共享事实/);
 assert.match(systemPrompt, /`【相关角色共享；受众：\.\.\.】`表示与标签中明确列出的受众共享的私密事实/);
 assert.match(systemPrompt, /存活不证明行动者知道自己被袭击、被解药救回或受到治愈保护/);
 assert.match(systemPrompt, /他人的“银水”是公开证据\/声称，不是行动者的私密记忆/);
 assert.match(systemPrompt, /直接提供的行动者本人千里眼或其他行动结果是确定的个人事实/);
-assert.match(systemPrompt, /结论必须区分“已知”“公开声称”“推测”/);
+assert.match(systemPrompt, /你心里要分清哪些是自己亲历的、哪些只是别人公开说过的、哪些是自己的推断/);
 const privateLabelEvents = [
   { id: 'actor-only', kind: 'seer-check', day: 1, phase: 'seer-action', text: '个人结果', actorPlayerId: 0, targetPlayerIds: [1], displayAuthorPlayerId: null, actualAuthorPlayerId: 0, viewerPlayerIds: [0], data: { actionKind: 'seer-action' } },
   { id: 'other-only', kind: 'knowledge', day: 1, phase: 'seer-action', text: '他人私密结果', actorPlayerId: 1, targetPlayerIds: [2], displayAuthorPlayerId: null, actualAuthorPlayerId: 1, viewerPlayerIds: [1], data: { actionKind: 'seer-action' } },
