@@ -6,7 +6,7 @@ import type {
   SubmittedDecision,
   TimelineEvent,
 } from '../model';
-import { SPEECH_MAX_LENGTH, SPEECH_PROMPT_MAX_LENGTH } from '../../../shared/gamePromptContract.js';
+import { SPEECH_MAX_LENGTH } from '../../../shared/gamePromptContract.js';
 import { addPublicEvent } from '../engine/events';
 import { getName } from '../engine/selectors';
 import { exhaustSkill } from './types';
@@ -51,7 +51,7 @@ function makeLastWordsDecision(state: GameState, actorId: PlayerId): PendingDeci
     schemaKey: 'speech',
     actorId,
     title: '遗言',
-    description: `你已死亡，这是你最后的遗言（建议不超过 ${SPEECH_PROMPT_MAX_LENGTH} 字，实际最多 ${SPEECH_MAX_LENGTH} 字）。遗言将公开展示给所有玩家。`,
+    description: `你已出局。这是你最后一次在众人面前开口，所有人都会听见；speech 字段最多 ${SPEECH_MAX_LENGTH} 字。`,
     candidates: [],
     allowAbstain: true,
     skillInstanceId: null,

@@ -69,13 +69,59 @@ console.log('=== 白天发言防复读 ===');
   const pending = next.pendingDecision;
   assert.notEqual(pending, null);
   assert.equal(pending.kind, 'speech');
-  assert.match(pending.description, /系统规则只作为内部决策边界/);
-  assert.match(pending.description, /不得换一种说法重复已有共识/);
-  assert.match(pending.description, /新的观察、质疑、矛盾、回应或后续验证建议/);
+  assert.match(pending.description, /轮到你当众发言了/);
+  assert.doesNotMatch(pending.description, /系统规则只作为内部决策边界|不得换一种说法重复已有共识|新的观察、质疑、矛盾、回应/);
   const messages = promptForPending(next, pending);
   const payload = JSON.parse(messages[1].content);
   assert.equal(payload.currentDaySpeeches.length, 1, '不得通过删除前序发言规避复读');
   assert.match(payload.currentDaySpeeches[0], /公开魔女技不能用于推断基础职业/);
+  assert.deepEqual(validateGamePrompt(messages), { ok: true });
+}
+
+console.log('=== 场景面板：跨天票型台账与日期标注 ===');
+{
+  const state = createGame({ mode: 'spectator', humanCharacterId: null, seed: 23, playerCount: 6, selectedCharacterIds: [] });
+  state.day = 1;
+  state.phase = 'voting';
+  state.pendingDecision = null;
+  addPublicEvent(state, 'speech', '第一天的一句公开发言。', {
+    actorPlayerId: 1, targetPlayerIds: [], displayAuthorPlayerId: 1, actualAuthorPlayerId: 1,
+  });
+  addPublicEvent(state, 'vote', '第 1 轮完整提交票型（点火前）', {
+    targetPlayerIds: [1],
+    data: {
+      revealedVoteRound: 1,
+      voteRecords: [
+        { voterPlayerId: 0, targetPlayerId: 1, round: 1 },
+        { voterPlayerId: 1, targetPlayerId: null, round: 1 },
+      ],
+    },
+  });
+  state.day = 2;
+  state.phase = 'speeches';
+  addPublicEvent(state, 'vote', '第 2 轮完整提交票型（点火前）', {
+    targetPlayerIds: [0],
+    data: {
+      revealedVoteRound: 2,
+      voteRecords: [
+        { voterPlayerId: 2, targetPlayerId: 0, round: 2 },
+        { voterPlayerId: 3, targetPlayerId: 0, round: 2 },
+      ],
+    },
+  });
+  const pending = {
+    id: 'scene-panel-vote', kind: 'vote', schemaKey: 'target', actorId: 0, title: '秘密投票',
+    description: '轮到你投票了。', candidates: [1, 2, 3, 4, 5], allowAbstain: true, skillInstanceId: null, options: {},
+  };
+  const messages = promptForPending(state, pending);
+  const payload = JSON.parse(messages[1].content);
+  assert.equal(payload.voteLedger.length, 2, '跨天已揭晓票型全部进入台账');
+  assert.match(payload.voteLedger[0], /^第 1 天 · 第 1 轮：/);
+  assert.match(payload.voteLedger[0], /→弃权/);
+  assert.match(payload.voteLedger[0], /得票：.*×1/);
+  assert.match(payload.voteLedger[1], /^第 2 天 · 第 2 轮：/);
+  assert.match(payload.historicalSpeeches[0], /^第 1 天｜/);
+  assert.match(payload.recentPublic.join('\n'), /第 1 天｜/);
   assert.deepEqual(validateGamePrompt(messages), { ok: true });
 }
 
@@ -101,12 +147,10 @@ console.log('=== 狼人治愈本队狼刀 ===');
   const pending = getHealingDecision(state);
   assert.notEqual(pending, null);
   assert.ok(pending.candidates.includes(targetId), '策略提示不得硬性排除狼刀目标');
-  assert.match(pending.description, /治愈只会移除本夜的死亡意图，不能复活死者/);
-  assert.match(pending.description, /应优先保护自己或存活狼队友/);
-  assert.match(pending.description, new RegExp(`当前优先考虑：[^。]*${getName(state, ownerId)}`));
-  assert.match(pending.description, /不要保护好人阵营角色/);
-  assert.match(pending.description, new RegExp(`狼队决定袭击${getName(state, targetId)}`));
-  assert.match(pending.description, /治愈她会直接抵消本队狼刀/);
+  assert.match(pending.description, /治愈只能挡住这一夜的死亡，留不住已经出局的人/);
+  assert.match(pending.description, new RegExp(`场上的狼队友有：[^。]*${getName(state, ownerId)}`));
+  assert.match(pending.description, new RegExp(`今夜狼队决定袭击 ${getName(state, targetId)}`));
+  assert.match(pending.description, /你今晚治愈她，这一刀就会落空/);
   const messages = promptForPending(state, pending);
   assert.deepEqual(validateGamePrompt(messages), { ok: true });
 
@@ -140,8 +184,8 @@ console.log('=== 狼人治愈本队狼刀 ===');
   }
   const goodPending = getHealingDecision(goodState);
   assert.notEqual(goodPending, null);
-  assert.doesNotMatch(goodPending.description, /本队狼刀/, '好人治愈者不得收到隐藏狼刀提示');
-  assert.doesNotMatch(goodPending.description, /当前优先考虑/, '好人治愈者不得收到狼方保护优先级');
+  assert.doesNotMatch(goodPending.description, /今夜狼队决定袭击/, '好人治愈者不得收到隐藏狼刀提示');
+  assert.doesNotMatch(goodPending.description, /场上的狼队友有/, '好人治愈者不得收到狼方队友名单');
 }
 
 console.log('=== 用药同阵营伤害提示 ===');
@@ -157,7 +201,7 @@ console.log('=== 用药同阵营伤害提示 ===');
   const next = reduceGame(state, { type: 'advance' });
   assert.notEqual(next.pendingDecision, null);
   assert.equal(next.pendingDecision.kind, 'witch-action');
-  assert.match(next.pendingDecision.description, /毒杀自己已确认的同阵营者通常会直接损害己方/);
+  assert.match(next.pendingDecision.description, /毒杀他们，会折损己方/);
   assert.deepEqual(validateGamePrompt(promptForPending(next, next.pendingDecision)), { ok: true });
 
   const creatureState = structuredClone(state);

@@ -41,7 +41,7 @@ export function getClairvoyanceDecision(state: GameState): PendingDecision | nul
         state,
         skill,
         '观看直播',
-        `观看 ${ownerName} 的直播吗？【选择：是/否】\n观看后你的身份信息将被单向传送给她；如果你确认她与你同阵营，可通过她的直播获得一位能为你作铁证的人。狼人通常不观看以免暴露自己。`,
+        `要看 ${ownerName} 的直播吗？看了，${ownerName} 就会知道你的当前职业，也会知道是你看了；这份信息只传给她一个人。`,
         [],
         'ignition',
       );
@@ -63,7 +63,7 @@ export function getClairvoyanceDecision(state: GameState): PendingDecision | nul
       state,
       skill,
       '千里眼',
-      `开启直播吗？【选择：是/否】\n开启后，${ownerName} 的直播将公开通知其他玩家，他们可逐个选择是否观看。\n每个观看者的身份信息将单向传送给你（观看名单仅你可见）。通常只有已经相信并基本确认你身份的人才愿意观看；第一天信任不足，几乎无人观看，通常应保留到身份较可信时再开启。本技能每局仅能开启一次。`,
+      `要开启直播吗？开启后所有人都会看到 ${ownerName} 开了直播，之后每个人可以自己决定要不要看。\n谁选择观看，其当前职业就会只告诉你一个人；谁看过，也只有你知道。每局仅能开启一次。`,
       [],
       'ignition',
     );

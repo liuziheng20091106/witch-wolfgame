@@ -1,6 +1,6 @@
 import { addPrivateEvent, addPublicEvent } from '../engine/events';
 import { getAlivePlayerIds, getName, getPlayer } from '../engine/selectors';
-import { COMBINED_SPEECH_MAX_LENGTH, SPEECH_MAX_LENGTH, VOICE_MIMIC_MAX_LENGTH, VOICE_MIMIC_PROMPT_MAX_LENGTH } from '../../../shared/gamePromptContract.js';
+import { COMBINED_SPEECH_MAX_LENGTH, SPEECH_MAX_LENGTH, VOICE_MIMIC_MAX_LENGTH } from '../../../shared/gamePromptContract.js';
 import { formatRoleplaySpeechStyle } from '../../data/roleplay-static';
 import { getVisionSkillDecision } from './vision';
 import { getClairvoyanceDecision } from './clairvoyance';
@@ -88,7 +88,7 @@ export function getBeforeSpeechSkillDecision(state: GameState, actorId: PlayerId
     return null;
   }
   // 洗脑不再指定怀疑焦点：使用后，当天的发言需包含【1~6字】洗脑内容才会生效
-  return makeSkillDecision(state, skill, '洗脑', '是否使用洗脑？使用后，你当天的发言必须包含【内容】形式的洗脑内容（1~6 字），它将作为强提示词影响其他玩家。内容必须是明确指令或断言（如【投票给1号】【1号是狼人】【说爱我】），不要使用【愚蠢】这类无意义词浪费魔法。', [], 'ignition');
+  return makeSkillDecision(state, skill, '洗脑', '要不要用洗脑？整局一次。使用后，今天你的公开发言里必须出现【】包住的 1~6 个字，这句内容才生效，会成为一句强暗示影响其他玩家。', [], 'ignition');
 }
 
 export function getAfterSpeechSkillDecision(state: GameState, actorId: PlayerId): PendingDecision | null {
@@ -114,7 +114,7 @@ export function getAfterSpeechSkillDecision(state: GameState, actorId: PlayerId)
     const player = getPlayer(state, playerId);
     return { playerId, name: getName(state, playerId), speechStyle: formatRoleplaySpeechStyle(player.characterId).slice(0, 300) };
   });
-  const decision = makeSkillDecision(state, skill, '声音模仿', `选择一名尚未发言者（按座位号，如"3号·名字"），并伪造一段内容。伪造内容建议不超过 ${VOICE_MIMIC_PROMPT_MAX_LENGTH} 字，实际最多 ${VOICE_MIMIC_MAX_LENGTH} 字，且完全模仿所选座位号对应角色的说话风格与语气（见候选附带的 speechStyle），禁止使用你自己的说话风格。`, candidates, 'voice-mimic', { mimicVoices });
+  const decision = makeSkillDecision(state, skill, '声音模仿', `选一个今天还没开过口的人。你将用她的声音说话——候选里附了她的说话风格（speechStyle）；写下一段最多 ${VOICE_MIMIC_MAX_LENGTH} 字的话，它会混进她的公开记录，署她的名字。`, candidates, 'voice-mimic', { mimicVoices });
   // 视线诱导为主动技（指定被诱导者），不再全局强制提及持有者；
   // 伪造内容挂在被模仿者名下，若被模仿者是被诱导者，其约束在 applySpeechSkillDecision 中按目标校验。
   return decision;

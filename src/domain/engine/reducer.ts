@@ -3,7 +3,7 @@ import { advanceRoleDraft } from './roleDraft';
 import { getAssassinDecision, getMorticianDecision } from './specialRoles';
 import { advanceWolfSuggestions, advanceWolfDecision, advanceWitch, advanceSeer, getGuardDecision, applyRoleDecision } from './roleActions';
 import { advanceVoting, advanceRunoff } from './voting';
-import { SPEECH_MAX_LENGTH, SPEECH_PROMPT_MAX_LENGTH } from '../../../shared/gamePromptContract.js';
+import { SPEECH_MAX_LENGTH } from '../../../shared/gamePromptContract.js';
 import type {
   GameEvent,
   GameState,
@@ -29,7 +29,7 @@ import { exhaustSkill } from '../skills/types';
 import { getNextLastWordsDecision } from '../skills/lastWords';
 import { getNextPostGameDecision } from '../skills/postGame';
 
-const DAY_SPEECH_DESCRIPTION = `公开发言建议不超过 ${SPEECH_PROMPT_MAX_LENGTH} 字，实际最多 ${SPEECH_MAX_LENGTH} 字。系统规则只作为内部决策边界，不得当作默认发言素材。先检查本日已有发言；不得换一种说法重复已有共识。至少贡献一项新的观察、质疑、矛盾、回应或后续验证建议；确无新增时可简短保留判断，但不要复述规则。`;
+const DAY_SPEECH_DESCRIPTION = `轮到你当众发言了，在场的人都听得到。前面是已经发生过的公开内容，此刻说什么、从哪里说起，由你决定。speech 字段最多 ${SPEECH_MAX_LENGTH} 字。`;
 
 function advanceNightSkills(state: GameState): GameState {
   // 点火烧药第二步：若点火已暂存烧药目标，先完成烧药再继续其它夜间技能

@@ -46,47 +46,47 @@ const ARGUMENT_CARD_BY_ID = {
   proposeHypothesis: {
     id: 'argument.propose-hypothesis',
     category: 'argument_moves',
-    content: '先提出可验证的假设，再区分事实、推测和不知道的部分。',
+    content: '此刻手里只有零散的信息，桌上说什么的都有。你心里的猜测可以说出来，也可以先放着。',
   },
   identifyContradiction: {
     id: 'argument.identify-contradiction',
     category: 'argument_moves',
-    content: '优先比较已有发言的具体冲突；只引用当前可见内容，不替别人补写动机。',
+    content: '已经有好几个人开过口了。她们说的哪些地方对不上、哪些只是各有各的视角，你自己听。',
   },
   demandEvidence: {
     id: 'argument.demand-evidence',
     category: 'argument_moves',
-    content: '投票前指出具体依据；若依据不足，说明不确定性，不把关系当证据。',
+    content: '轮到你投票了。每个人说过的话、投过的票都在记录里；这一票投给谁，由你定。',
   },
   alternativeExplanation: {
     id: 'argument.alternative-explanation',
     category: 'argument_moves',
-    content: '比较候选人的公开矛盾，说明为什么当前选择比替代解释更合理。',
+    content: '要重新投一次票了。上一次大家没能选出人；这一次你手里的票会落在谁身上。',
   },
   reconstructTimeline: {
     id: 'argument.reconstruct-timeline',
     category: 'argument_moves',
-    content: '只根据已公开的信息重建顺序，不能把平票本身当成身份结论。',
+    content: '眼前出现了平票或需要你来定夺的局面。之前发生过什么、谁在什么时候说过什么，记录都在。',
   },
   wolfHypothesis: {
     id: 'argument.wolf-hypothesis',
     category: 'argument_moves',
-    content: '区分队友私密情报与公开事实，不把建议写成必然结果。',
+    content: '夜深了，这里只有狼队听得到。你可以说说今夜想袭击谁，也可以听听队友怎么说。',
   },
   wolfRisk: {
     id: 'argument.wolf-risk',
     category: 'argument_moves',
-    content: '比较目标收益、暴露风险和替代目标，但最终只提交合法目标。',
+    content: '该由你为狼队定下这一刀了。每个选择都有代价，今夜之后大家都会记得发生过什么。',
   },
   usePrivateKnowledge: {
     id: 'argument.use-private-knowledge',
     category: 'argument_moves',
-    content: '私有查验可以影响判断；公开发言时自行决定是否透露，但不得虚构未获得的结果。',
+    content: '你手里有别人没有的信息。要不要说出口、对谁说起，由你。',
   },
   answerUnderPressure: {
     id: 'pressure.answer-under-pressure',
     category: 'pressure_reactions',
-    content: '当前已承受票型压力；先回应针对自己的具体依据，再按角色性格决定反驳、承认失误或保留。',
+    content: '今天有人把票投给了你。她为什么这么投、要不要回应，你心里有数。',
   },
 } as const satisfies Record<string, RoleplayRetrievalCard>;
 

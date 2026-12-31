@@ -15,7 +15,7 @@ import { buildPostGameContext } from '../domain/skills/postGame';
 import { APP_VERSION } from '../config/version';
 import { buildRoleplayPersonality, buildRoleplaySpeechStyle } from './roleplayLore';
 import { buildPostGamePromptContext } from './postGameLore';
-import type { CharacterId, GameObservation, PendingDecision, RoleId } from '../domain/model';
+import type { CharacterId, GameObservation, PendingDecision } from '../domain/model';
 import type { AiDecisionRequest, AiProviderKind } from './types';
 
 export interface PromptMessage {
@@ -23,16 +23,8 @@ export interface PromptMessage {
   content: string;
 }
 
-const CREATURE_PERSONALITY = '你是诺亚用魔法创造、与当前主人绑定的造物。你明确知道自己与当前主人始终共享同一基础职业和阵营，但不拥有她的魔女技。你的投票跟随当前主人，其他行动可以独立决策；伤害主人等同于损害自己的阵营，通常没有好处。';
+const CREATURE_PERSONALITY = '你是诺亚用魔法创造、与当前主人绑定的造物。你明确知道自己与当前主人始终共享同一基础职业和阵营，但不拥有她的魔女技。你的投票跟随当前主人，其他行动可以独立决定。';
 const POST_GAME_TRUNCATION_MARKER = '\n【赛后复盘上下文过长，已保留开头和结尾；省略部分不代表没有发生】\n';
-const ROLE_DECISION_GUIDANCE: Partial<Record<RoleId, string>> = {
-  wolf: '（行动建议：以狼队获胜为目标并与队友协作；除非有明确战术收益，不要公开自曝。）',
-  'hidden-wolf': '（行动建议：与狼队协作；查验显示为村民，白天像普通村民发言投票，避免过度维护队友暴露关联。）',
-  'wolf-king': '（行动建议：以狼队获胜为目标；被放逐时可带走一人，除非有明确战术收益不要自曝。）',
-  guard: '（本次行动建议：优先守护狼队最可能袭击的高价值目标，不能连续两夜守同一人。）',
-  hunter: '（本次行动建议：被狼袭或放逐时才可开枪；被毒或技能致死不能开枪，无高确信目标可弃枪。）',
-  dodo: '（行动建议：唯一胜利条件是白天被放逐；狼刀对你有效，被验出后不能再被放逐。）',
-};
 // 中文上下文按 UTF-8 计量时，32 KiB 通常落在约 5k～10k 模型 token 的目标区间。
 const PROMPT_TARGET_BODY_BYTES = 32 * 1024;
 const UTF8_ENCODER = new TextEncoder();
@@ -143,18 +135,14 @@ function historicalSpeechLimit(pendingDecision: PendingDecision, playerCount: nu
   return Math.min(playerCount, 6);
 }
 
-function roleDecisionGuidance(roleId: RoleId, pendingDecision: PendingDecision): string {
-  if (roleId === 'guard' && pendingDecision.kind !== 'guard-action') return '';
-  if (roleId === 'hunter' && pendingDecision.kind !== 'hunter-shot') return '';
-  return ROLE_DECISION_GUIDANCE[roleId] ?? '';
-}
-
 function fitRuntimeContext(
   promptPayload: Record<string, unknown>,
   provider: AiProviderKind,
   systemContent: string,
 ): void {
   const historicalSpeeches = promptPayload.historicalSpeeches as string[];
+  const ownSpeeches = promptPayload.ownSpeeches as string[];
+  const voteLedger = promptPayload.voteLedger as string[];
   const recentPublic = promptPayload.recentPublic as string[];
   const privateEvents = promptPayload.privateEvents as string[];
   const fits = (): boolean => {
@@ -171,6 +159,14 @@ function fitRuntimeContext(
     }
     if (recentPublic.length > 0) {
       recentPublic.shift();
+      continue;
+    }
+    if (ownSpeeches.length > 0) {
+      ownSpeeches.shift();
+      continue;
+    }
+    if (voteLedger.length > 0) {
+      voteLedger.shift();
       continue;
     }
     if (privateEvents.length > 0) {
@@ -215,7 +211,7 @@ function buildActorPayload(
   // 诺亚（操控液体持有者）作为预言家时：提示她拥有自己与造物的双重查验结果
   let personality = buildRoleplayPersonality(character.id, observation, pendingDecision);
   if (visibleRole.includes('预言家') && visibleSkill.includes('操控液体')) {
-    personality = `${personality}你作为预言家，拥有自己和造物的查验结果，请善加利用这两条情报。`;
+    personality = `${personality}作为预言家，你拥有自己和造物的查验结果。`;
   }
   return {
     playerId: actor.id,
@@ -242,6 +238,17 @@ export function buildDecisionPrompt(request: AiDecisionRequest, provider: AiProv
   // 发言来源映射：每条发言必须标注"是谁说的"，否则 AI 只能靠内容猜发言者（曾导致把甲的发言安到乙头上）。
   const nameById = new Map<number, string>(observation.players.map((player) => [player.id, player.name]));
   const entityRoster = observation.entityRoster ?? observation.players.map((player) => ({ id: player.id, name: player.name }));
+  for (const entity of entityRoster) {
+    if (!nameById.has(entity.id)) {
+      nameById.set(entity.id, entity.name);
+    }
+  }
+  const entityLabel = (entityId: number): string => {
+    const known = nameById.get(entityId);
+    if (known !== undefined) return known;
+    if (entityId === CREATURE_ID) return '99号造物';
+    return `${entityId + 1}号`;
+  };
   const speechWithAuthor = (event: { displayAuthorPlayerId: number | null; actorPlayerId: number | null; text: string }): string => {
     const authorId = event.displayAuthorPlayerId ?? event.actorPlayerId;
     let authorName = '未知';
@@ -253,30 +260,75 @@ export function buildDecisionPrompt(request: AiDecisionRequest, provider: AiProv
         authorName = `${authorId + 1}号`;
       }
     }
-    return `发言来源：${authorName}。发言内容：${event.text}`;
+    return `${authorName}：${event.text}`;
   };
   const isPostGame = pendingDecision.options.postGame === true;
+  const isOwnSpeech = (event: GameObservation['publicEvents'][number]): boolean => {
+    const authorId = event.displayAuthorPlayerId ?? event.actorPlayerId;
+    return authorId === pendingDecision.actorId;
+  };
+  const ownSpeechLine = (event: GameObservation['publicEvents'][number]): string => `第 ${event.day} 天｜${event.text}`;
+  const historicalSpeechLine = (event: GameObservation['publicEvents'][number]): string => `第 ${event.day} 天｜${speechWithAuthor(event)}`;
   let currentDaySpeeches: string[] = [];
+  let ownSpeeches: string[] = [];
   if (!isPostGame) {
     currentDaySpeeches = observation.publicEvents
-      .filter((event) => event.kind === 'speech' && event.day === observation.day)
+      .filter((event) => event.kind === 'speech' && event.day === observation.day && !isOwnSpeech(event))
       .map(speechWithAuthor);
   }
   let historicalSpeeches: string[] = [];
   if (!isPostGame) {
     const historyLimit = historicalSpeechLimit(pendingDecision, observation.players.filter((player) => player.id !== CREATURE_ID).length);
     historicalSpeeches = observation.publicEvents
-      .filter((event) => event.kind === 'speech' && event.day < observation.day)
+      .filter((event) => event.kind === 'speech' && event.day < observation.day && !isOwnSpeech(event))
       .slice(-historyLimit)
-      .map(speechWithAuthor);
+      .map(historicalSpeechLine);
+    ownSpeeches = observation.publicEvents
+      .filter((event) => event.kind === 'speech' && event.day <= observation.day && isOwnSpeech(event))
+      .slice(-PROMPT_LIMITS.ownSpeechesMaxItems)
+      .map(ownSpeechLine);
   }
   let recentPublic = observation.publicEvents
     .filter((event) => event.kind !== 'speech')
     .slice(-16)
-    .map((event) => event.text);
+    .map((event) => `第 ${event.day} 天｜${event.text}`);
   if (isPostGame) {
     recentPublic = [];
   }
+  const voteLedger: string[] = [];
+  if (!isPostGame) {
+    for (const event of observation.publicEvents) {
+      if (event.kind !== 'vote') continue;
+      const records = event.data.voteRecords;
+      if (!Array.isArray(records)) continue;
+      const entries: string[] = [];
+      const tally = new Map<number, number>();
+      let abstentions = 0;
+      for (const record of records) {
+        if (record === null || typeof record !== 'object' || Array.isArray(record)) continue;
+        const recordObject = record as Record<string, unknown>;
+        const voterId = recordObject.voterPlayerId;
+        if (typeof voterId !== 'number') continue;
+        const targetId = recordObject.targetPlayerId;
+        if (typeof targetId === 'number') {
+          entries.push(`${entityLabel(voterId)}→${entityLabel(targetId)}`);
+          tally.set(targetId, (tally.get(targetId) ?? 0) + 1);
+        } else {
+          entries.push(`${entityLabel(voterId)}→弃权`);
+          abstentions += 1;
+        }
+      }
+      if (entries.length === 0) continue;
+      let roundLabel = '第 1 轮';
+      if (event.data.revealedVoteRound === 2) roundLabel = '第 2 轮';
+      const tallyParts = [...tally.entries()].map(([targetId, count]) => `${entityLabel(targetId)}×${count}`);
+      if (abstentions > 0) tallyParts.push(`弃权×${abstentions}`);
+      let tallyText = tallyParts.join('、');
+      if (tallyText.length === 0) tallyText = '无人得票';
+      voteLedger.push(`第 ${event.day} 天 · ${roundLabel}：${entries.join('；')} ｜ 得票：${tallyText}`);
+    }
+  }
+  const boundedVoteLedger = voteLedger.slice(-PROMPT_LIMITS.voteLedgerMaxItems);
   const audienceLabel = (viewerPlayerIds: number[]): string => {
     const audience = viewerPlayerIds.map((playerId) => {
       const name = nameById.get(playerId);
@@ -320,7 +372,7 @@ export function buildDecisionPrompt(request: AiDecisionRequest, provider: AiProv
     }));
   let visibleRole = '未公开';
   if (actor.roleId !== null) {
-    visibleRole = `${roleNames[actor.roleId]}：${roleDescriptions[actor.roleId]}${roleDecisionGuidance(actor.roleId, pendingDecision)}`;
+    visibleRole = `${roleNames[actor.roleId]}：${roleDescriptions[actor.roleId]}`;
   }
   let visibleSkill = '无可见技能';
   if (actor.skillId !== null) {
@@ -362,12 +414,14 @@ export function buildDecisionPrompt(request: AiDecisionRequest, provider: AiProv
     allowAbstain: pendingDecision.allowAbstain,
     options: pendingDecision.options,
     publicVotes,
-    currentDaySpeeches,
-    historicalSpeeches,
-    recentPublic,
+    voteLedger: boundedVoteLedger,
     privateKnowledge,
     publicSkills,
+    ownSpeeches,
+    historicalSpeeches,
+    recentPublic,
     privateEvents,
+    currentDaySpeeches,
   };
   if (isPostGame) {
     promptPayload.finalRoles = observation.players.map((player) => {

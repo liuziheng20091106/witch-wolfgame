@@ -8,7 +8,7 @@ import type {
   SubmittedDecision,
   TimelineEvent,
 } from '../model';
-import { SPEECH_MAX_LENGTH, SPEECH_PROMPT_MAX_LENGTH } from '../../../shared/gamePromptContract.js';
+import { SPEECH_MAX_LENGTH } from '../../../shared/gamePromptContract.js';
 import { addPublicEvent } from '../engine/events';
 
 /**
@@ -25,7 +25,7 @@ function makePostGameDecision(state: GameState, actorId: PlayerId): PendingDecis
     schemaKey: 'speech',
     actorId,
     title: '赛后复盘',
-    description: `对局已经结束，真相已经揭晓。请以你真实的身份与视角，复盘这一局的经过，说说你的判断、遗憾或感想（建议不超过 ${SPEECH_PROMPT_MAX_LENGTH} 字，实际最多 ${SPEECH_MAX_LENGTH} 字）。`,
+    description: `对局已经结束，真相已经揭晓。回望这一局，说说你的判断、遗憾或感想都可以；speech 字段最多 ${SPEECH_MAX_LENGTH} 字。`,
     candidates: [],
     allowAbstain: true,
     skillInstanceId: null,

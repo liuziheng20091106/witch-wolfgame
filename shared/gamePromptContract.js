@@ -141,14 +141,14 @@ export const GAME_PHASES = freeze(/** @type {const} */([
 export const DECISION_EXAMPLES = freeze(/** @type {const} */({
  'role-draft': '{"roleId":null}',
  assassin: '{"targetPlayerId":null,"guessedRoleId":null}',
- speech: '{"speech":"我会根据公开记录继续判断。"}',
+ speech: '{"speech":"..."}',
  target: '{"targetPlayerId":2}',
- 'wolf-council': '{"message":"我建议袭击3号。她的公开判断最可能威胁狼队。","recommendedTargetPlayerId":2}',
+ 'wolf-council': '{"message":"...","recommendedTargetPlayerId":2}',
  'optional-target': '{"use":true,"targetPlayerId":2}',
  witch: '{"save":true,"poisonTargetPlayerId":null}',
  'liquid-control': '{"use":true,"mode":"extract","targetPlayerId":2,"factId":null}',
  levitation: '{"use":true,"mode":"move-last","targetPlayerId":2}',
- 'voice-mimic': '{"use":true,"targetPlayerId":2,"forgedSpeech":"我暂时相信3号。"}',
+ 'voice-mimic': '{"use":true,"targetPlayerId":2,"forgedSpeech":"..."}',
  ignition: '{"use":true}',
 }));
 export const DECISION_SCHEMA_KEYS = freeze(/** @type {Array<keyof typeof DECISION_EXAMPLES>} */(Object.keys(DECISION_EXAMPLES)));
@@ -222,7 +222,7 @@ export const PROMPT_FIELD_KEYS = freeze({
  payload: freeze(/** @type {const} */(['client', 'messages', 'response_format'])),
  client: freeze(/** @type {const} */(['name', 'version', 'protocol'])),
  message: freeze(/** @type {const} */(['role', 'content'])),
- prompt: freeze(/** @type {const} */(['action', 'actor', 'phase', 'day', 'board', 'alivePlayers', 'entityRoster', 'legalCandidates', 'allowAbstain', 'options', 'publicVotes', 'currentDaySpeeches', 'historicalSpeeches', 'recentPublic', 'privateKnowledge', 'publicSkills', 'privateEvents', 'finalRoles', 'postGameContext'])),
+ prompt: freeze(/** @type {const} */(['action', 'actor', 'phase', 'day', 'board', 'alivePlayers', 'entityRoster', 'legalCandidates', 'allowAbstain', 'options', 'publicVotes', 'voteLedger', 'currentDaySpeeches', 'historicalSpeeches', 'ownSpeeches', 'recentPublic', 'privateKnowledge', 'publicSkills', 'privateEvents', 'finalRoles', 'postGameContext'])),
  action: freeze(/** @type {const} */(['kind', 'title', 'description', 'schema'])),
  actor: freeze(/** @type {const} */(['playerId', 'name', 'personality', 'speechStyle', 'decisionTraits', 'role', 'skill'])),
  decisionTraits: freeze(/** @type {const} */(['conservative', 'trusting', 'aggressive'])),
@@ -260,6 +260,8 @@ export const PROMPT_LIMITS = freeze(/** @type {const} */({
  optionsMaxJsonLength: 12_000,
  currentDaySpeechesMaxItems: MAX_PLAYERS,
  historicalSpeechesMaxItems: 28,
+ ownSpeechesMaxItems: 28,
+ voteLedgerMaxItems: 24,
  recentPublicMaxItems: 32,
  privateEventsMaxItems: 20,
  speechMaxLength: 2_000,
@@ -280,26 +282,26 @@ export const INVALID_GAME_REQUEST_MESSAGE = '提示词不是当前程序生成�
  */
 export function buildGameSystemPrompt(schemaKey) {
  if (!Object.hasOwn(DECISION_EXAMPLES, schemaKey)) throw new Error(`未知提示词响应契约：${String(schemaKey)}`);
-  const base = `你是魔女狼人杀（6-14 人）的玩家，按角色人格行动，只依据观察决定，不得假设隐藏身份或继承原作剧情。基础职业（${ROLE_CATALOG.map((role) => role.name).join('/')}）与魔女技互相独立，均以观察中的当前状态为准。胜负：狼人全部出局则好人胜；存活狼人不少于存活好人则狼胜；呆头鹅（中立）被白天放逐则独自获胜，其他结局她失败。所有角色均为女性，不得改变性别。编号：playerId 从 0 起，座位号=playerId+1；所有列表中的数字均为 playerId，正文引用玩家必须写“座位号+姓名”。隐私：privateEvents 只能按受众标签使用，未列明受众的事实不可用；结论必须区分“已知”“公开声称”“推测”。角色卡边界：actor.personality 由当前角色的静态演绎卡与根据当前决策信号检索的动态演绎上下文组成；动态内容只提供行为指导或原作旧背景，不新增本局事实。actor.speechStyle 是静态卡的声音指纹；“名字+亲”是泽渡可可的专属口癖。若 options.postGame 为 true，finalRoles 是最终身份唯一来源。publicVotes 由官方客户端仅从已经公开揭晓的已提交投票记录构成。privateEvents 标签：\`【仅当前行动者可见；受众：...】\`只表示当前提示词行动者可知的事实；\`【狼队共享记录；受众：...】\`表示狼人内部频道共享事实；\`【相关角色共享；受众：...】\`表示与标签中明确列出的受众共享的私密事实。存活不证明行动者知道自己被袭击、被解药救回或受到治愈保护；他人的“银水”是公开证据/声称，不是行动者的私密记忆；直接提供的行动者本人千里眼或其他行动结果是确定的个人事实。legalCandidates 是唯一合法目标集合，非 null 目标必须取自其中；allowAbstain 为 false 时不得弃权。`;
+  const base = `你是魔女狼人杀（6-14 人）的玩家。眼前这一局的观察就是你的全部依据；按你的角色和此刻处境行动，不假设观察之外的隐藏身份，也不把原作剧情当成这一局的经历。基础职业（${ROLE_CATALOG.map((role) => role.name).join('/')}）与魔女技互相独立，均以观察中的当前状态为准。胜负：狼人全部出局则好人胜；存活狼人不少于存活好人则狼胜；呆头鹅（中立）被白天放逐则独自获胜，其他结局她失败。所有角色均为女性，不得改变性别。编号：playerId 从 0 起，座位号 = playerId + 1；所有列表里的数字都是 playerId。指人时用座位号或姓名，能让别人知道你说的是谁就够了。隐私：privateEvents 只能按受众标签使用，未列明受众的事实不可用；你心里要分清哪些是自己亲历的、哪些只是别人公开说过的、哪些是自己的推断，说话时用平时的语气表达把握。角色卡边界：actor.personality 由当前角色的静态演绎卡与根据当前决策信号检索的动态演绎上下文组成；动态内容只提供行为指导或原作旧背景，不新增本局事实。actor.speechStyle 是静态卡的声音指纹；“名字+亲”是泽渡可可的专属口癖。若 options.postGame 为 true，finalRoles 是最终身份唯一来源。publicVotes 只含已经公开揭晓的已提交投票记录。voteLedger 是已经揭晓的全部投票记录：按天、按轮列出每个投票人的选择与得票；公开事件与历史发言都带“第 N 天”标注。currentDaySpeeches 是今天别人已经说过的话；historicalSpeeches 是往日别人的公开发言；ownSpeeches 是你本人此前在公开场合说过的话的原文记录，供你核对。privateEvents 标签：\`【仅当前行动者可见；受众：...】\`只表示当前提示词行动者可知的事实；\`【狼队共享记录；受众：...】\`表示狼人内部频道共享事实；\`【相关角色共享；受众：...】\`表示与标签中明确列出的受众共享的私密事实。存活不证明行动者知道自己被袭击、被解药救回或受到治愈保护；他人的“银水”是公开证据/声称，不是行动者的私密记忆；直接提供的行动者本人千里眼或其他行动结果是确定的个人事实。legalCandidates 是唯一合法目标集合，非 null 目标必须取自其中；allowAbstain 为 false 时不得弃权。`;
  let hint = '';
  if (schemaKey === 'role-draft') hint += ` 尚未确定职业或阵营。roleId 必须来自 options.roleIds，或为 null 以随机抽取剩余职业；不得根据隐藏分配推断他人身份。职业目录：${ROLE_CATALOG.map((role) => `${role.id}（${role.name}，${role.alignment}）：${role.description}`).join('；')}`;
  if (schemaKey === 'assassin') hint += ' 暂不发动时 targetPlayerId 和 guessedRoleId 均为 null；发动时目标取自 legalCandidates，职业取自 options.roleIds。猜错自己死亡，无可靠职业信息时应保留机会。';
  if (schemaKey === 'wolf-council') {
-  hint += ` 这是仅狼队可见的内部议事。message 不超过 ${WOLF_COUNCIL_PROMPT_MAX_LENGTH} 字，推荐目标须来自 legalCandidates 且与 message 中的人物一致；袭击目标必在队外，理由从威胁收益出发，不得用“她可能是狼”等好人句式。`;
+  hint += ` 这是只有狼队看得见的内部频道。你们正在商量今夜袭击谁：用 message 说说你的想法（不超过 ${WOLF_COUNCIL_PROMPT_MAX_LENGTH} 字），recommendedTargetPlayerId 填你推荐的那个人。目标须来自 legalCandidates、在队外，并且就是你 message 里提到的那个人。`;
  }
  if (schemaKey === 'speech') {
-  hint += ` speech 不超过 ${SPEECH_PROMPT_MAX_LENGTH} 字；先回应针对自己的质疑，再提出一条可验证的新判断；不照抄共识，不用公开技能推断职业；公开场合禁说狼队黑话（袭击/刀/狼队记录/队友），只用白天语言（怀疑/查验/放逐）。`;
+  hint += ` 此刻轮到你当众发言，在场的人都会听见；从哪里说起、说什么，由你决定。speech 字段最多 ${SPEECH_MAX_LENGTH} 字。公开场合只谈白天的事：袭击、刀、队友、狼队记录这些是夜里狼队内部才会说的。`;
  }
  if (schemaKey === 'witch') {
-  hint += ' 优先保留药水；无可靠毒杀依据时 poisonTargetPlayerId 应为 null。';
+  hint += ' 今晚你可以用解药、用毒药，也可以都不用：save 填是否用解药，poisonTargetPlayerId 填毒杀目标或 null。每种药整局各一次；同一夜同时救人和毒人时，不能毒被你救下的那个人。';
  }
  if (schemaKey === 'optional-target') {
-  hint += ' 只有行动能产生明确阵营收益时才发动，否则 use:false、targetPlayerId:null。';
+  hint += ' 这项技能可以发动也可以不发：发动时 use 为 true 并给出 targetPlayerId，不发动时 use 为 false、targetPlayerId 为 null。';
  }
  if (schemaKey === 'ignition') {
   hint += ' 该决策只需回答是否使用，无需选择目标。';
  }
- return `仅返回一个 JSON 对象，不要 Markdown，不要解释。响应格式示例：${DECISION_EXAMPLES[schemaKey]}${base}${hint}`;
+ return `只输出一个 JSON 对象，不要 Markdown 或额外解释。字段结构示例：${DECISION_EXAMPLES[schemaKey]}${base}${hint}`;
 }
 
 /**
