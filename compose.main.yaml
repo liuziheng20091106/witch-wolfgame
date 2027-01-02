@@ -2,7 +2,7 @@ name: majowolf-main
 
 services:
   main:
-    image: node:22-alpine
+    image: node:26-alpine
     container_name: majowolf-main
     working_dir: /app
     command: ["node", "server/main.mjs"]

@@ -2,7 +2,7 @@ name: majowolf-proxy
 
 services:
   proxy:
-    image: node:22-alpine
+    image: node:26-alpine
     container_name: majowolf-proxy
     working_dir: /app
     command: ["node", "proxy/server.mjs"]

@@ -44,7 +44,7 @@
 
 ## 开发与验证
 
-使用 Node.js 22+ 和 npm，依赖按已提交的 lockfile 安装。可执行命令以 `package.json` 为准：
+使用 Node.js 26+ 和 npm，依赖按已提交的 lockfile 安装。可执行命令以 `package.json` 为准：
 
 ```bash
 npm ci

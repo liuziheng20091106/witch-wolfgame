@@ -1,7 +1,7 @@
 name: majowolf-backend
 
 x-node-service: &node-service
-  image: node:22-alpine
+  image: node:26-alpine
   working_dir: /app
   networks:
     - backend

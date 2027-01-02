@@ -36,7 +36,7 @@
 
 ## 本地运行
 
-要求 Node.js 22 或更高版本及 npm。
+要求 Node.js 26 或更高版本及 npm。
 
 ```bash
 npm install
@@ -100,7 +100,7 @@ npm run server:main
 
 主后端配置分两份：`server/main.config.example.json` 与宿主机默认的 `server/main.config.json` 面向本地直接运行（主后端监听 `127.0.0.1:34022`，代理与多人服务使用 `127.0.0.1` 地址）；集成 Compose 使用 `server/main.config.compose.json`（容器内以 `proxy` 和 `multiplayer` 为服务名，主后端监听 `0.0.0.0`，仅映射到宿主机 `127.0.0.1`），由 `compose.yaml` 的 `MAJO_MAIN_CONFIG` 指定。
 
-Docker 部署使用官方 `node:22-alpine` 镜像，不构建自定义镜像。`server/`、`proxy/`、`multiplayer/` 和 `.runtime/` 以绑定卷挂载到容器，证书目录只读挂载；主后端和多人服务依赖 `ws`、`zod`、`tsx`，首次部署或依赖变更后先安装锁定依赖：
+Docker 部署使用官方 `node:26-alpine` 镜像，不构建自定义镜像。`server/`、`proxy/`、`multiplayer/` 和 `.runtime/` 以绑定卷挂载到容器，证书目录只读挂载；主后端和多人服务依赖 `ws`、`zod`、`tsx`，首次部署或依赖变更后先安装锁定依赖：
 
 ```bash
 npm ci
@@ -183,5 +183,4 @@ npm run test:update
 与[上游](https://github.com/Illusory-moon/witch-wolfgame)保持相同。
 
 详见LICENSE界面
-
 
